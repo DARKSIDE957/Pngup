@@ -1,6 +1,6 @@
 use serde::Deserialize;
 use std::sync::{
-    atomic::{AtomicBool, Ordering},
+    atomic::{AtomicBool, AtomicI32, Ordering},
     Arc, Mutex,
 };
 use std::time::Duration;
@@ -9,6 +9,34 @@ use tauri::{
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, Position, Size, State,
 };
+
+#[cfg(target_os = "windows")]
+#[repr(C)]
+struct WinPoint {
+    x: i32,
+    y: i32,
+}
+
+#[cfg(target_os = "windows")]
+extern "system" {
+    fn GetCursorPos(lp_point: *mut WinPoint) -> i32;
+}
+
+#[cfg(target_os = "windows")]
+fn get_cursor_pos_physical() -> Option<(f64, f64)> {
+    let mut pt = WinPoint { x: 0, y: 0 };
+    let ok = unsafe { GetCursorPos(&mut pt) };
+    if ok != 0 {
+        Some((pt.x as f64, pt.y as f64))
+    } else {
+        None
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn get_cursor_pos_physical() -> Option<(f64, f64)> {
+    None
+}
 
 #[derive(Clone, Debug, Deserialize)]
 struct HitRect {
@@ -20,14 +48,20 @@ struct HitRect {
 
 struct OverlayHitState {
     rects: Mutex<Vec<HitRect>>,
+    rects_initialized: AtomicBool,
     pointer_active: AtomicBool,
+    origin_x: AtomicI32,
+    origin_y: AtomicI32,
 }
 
 impl Default for OverlayHitState {
     fn default() -> Self {
         Self {
             rects: Mutex::new(Vec::new()),
+            rects_initialized: AtomicBool::new(false),
             pointer_active: AtomicBool::new(false),
+            origin_x: AtomicI32::new(0),
+            origin_y: AtomicI32::new(0),
         }
     }
 }
@@ -36,6 +70,7 @@ impl Default for OverlayHitState {
 fn set_interactive_rects(rects: Vec<HitRect>, state: State<'_, Arc<OverlayHitState>>) {
     if let Ok(mut guard) = state.rects.lock() {
         *guard = rects;
+        state.rects_initialized.store(true, Ordering::SeqCst);
     }
 }
 
@@ -44,38 +79,17 @@ fn set_pointer_active(active: bool, state: State<'_, Arc<OverlayHitState>>) {
     state.pointer_active.store(active, Ordering::SeqCst);
 }
 
-fn fit_overlay_window(app: &AppHandle) {
+fn fit_overlay_window(app: &AppHandle, state: &OverlayHitState) {
     let Some(window) = app.get_webview_window("main") else {
         return;
     };
 
-    if let Ok(monitors) = app.available_monitors() {
-        if monitors.len() > 1 {
-            let mut min_x = i32::MAX;
-            let mut min_y = i32::MAX;
-            let mut max_x = i32::MIN;
-            let mut max_y = i32::MIN;
-
-            for monitor in &monitors {
-                let pos = monitor.position();
-                let size = monitor.size();
-                min_x = min_x.min(pos.x);
-                min_y = min_y.min(pos.y);
-                max_x = max_x.max(pos.x + size.width as i32);
-                max_y = max_y.max(pos.y + size.height as i32);
-            }
-
-            let width = (max_x - min_x).max(640) as u32;
-            // Subtract 1px from height so Windows never treats the transparent overlay as exclusive fullscreen.
-            let height = (max_y - min_y - 1).max(480) as u32;
-            let _ = window.set_position(Position::Physical(PhysicalPosition::new(min_x, min_y)));
-            let _ = window.set_size(Size::Physical(PhysicalSize::new(width, height)));
-            return;
-        }
-    }
-
+    // Fit the single overlay window to the primary monitor's work area so DPI scaling
+    // is uniform across the entire window and the Windows taskbar remains unobstructed.
     if let Ok(Some(monitor)) = app.primary_monitor() {
         let area = monitor.work_area();
+        state.origin_x.store(area.position.x, Ordering::SeqCst);
+        state.origin_y.store(area.position.y, Ordering::SeqCst);
         let _ = window.set_position(Position::Physical(PhysicalPosition::new(
             area.position.x,
             area.position.y,
@@ -90,7 +104,7 @@ fn fit_overlay_window(app: &AppHandle) {
 fn spawn_hit_test_loop(app: AppHandle, state: Arc<OverlayHitState>) {
     std::thread::spawn(move || {
         let mut currently_ignoring = false;
-        const HIT_PADDING: f64 = 2.0;
+        const HIT_PADDING_PX: f64 = 6.0;
 
         loop {
             std::thread::sleep(Duration::from_millis(16));
@@ -99,22 +113,23 @@ fn spawn_hit_test_loop(app: AppHandle, state: Arc<OverlayHitState>) {
                 break;
             };
 
+            // Never enable click-through before the frontend has reported its interactive rects.
+            if !state.rects_initialized.load(Ordering::SeqCst) {
+                continue;
+            }
+
             let should_ignore = if state.pointer_active.load(Ordering::SeqCst) {
                 false
-            } else if let (Ok(cursor), Ok(win_pos), Ok(scale)) = (
-                window.cursor_position(),
-                window.outer_position(),
-                window.scale_factor(),
-            ) {
-                let lx = (cursor.x - win_pos.x as f64) / scale;
-                let ly = (cursor.y - win_pos.y as f64) / scale;
+            } else if let Some((cx, cy)) = get_cursor_pos_physical() {
+                let rx = cx - state.origin_x.load(Ordering::SeqCst) as f64;
+                let ry = cy - state.origin_y.load(Ordering::SeqCst) as f64;
 
                 let is_hit = if let Ok(rects) = state.rects.lock() {
                     rects.iter().any(|r| {
-                        lx >= r.x - HIT_PADDING
-                            && lx <= r.x + r.width + HIT_PADDING
-                            && ly >= r.y - HIT_PADDING
-                            && ly <= r.y + r.height + HIT_PADDING
+                        rx >= r.x - HIT_PADDING_PX
+                            && rx <= r.x + r.width + HIT_PADDING_PX
+                            && ry >= r.y - HIT_PADDING_PX
+                            && ry <= r.y + r.height + HIT_PADDING_PX
                     })
                 } else {
                     false
@@ -221,7 +236,7 @@ pub fn run() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(move |app| {
             setup_tray(app.handle())?;
-            fit_overlay_window(app.handle());
+            fit_overlay_window(app.handle(), &hit_state);
             spawn_hit_test_loop(app.handle().clone(), hit_state.clone());
             Ok(())
         })

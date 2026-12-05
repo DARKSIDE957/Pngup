@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
+import { setPointerActive } from "../lib/window";
 import type { Language, Theme } from "../types/settings";
 
 const LANGUAGES: Array<{ code: Language; label: string }> = [
@@ -180,9 +181,12 @@ export function ControlPanel({
         <select
           className="panel-select"
           value={language}
-          onChange={(event) =>
-            onLanguageChange(event.currentTarget.value as Language)
-          }
+          onFocus={() => void setPointerActive(true)}
+          onBlur={() => void setPointerActive(false)}
+          onChange={(event) => {
+            onLanguageChange(event.currentTarget.value as Language);
+            event.currentTarget.blur();
+          }}
           aria-label={t("language")}
         >
           {LANGUAGES.map((item) => (

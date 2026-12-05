@@ -106,12 +106,18 @@ export function App() {
 
   const syncHitRects = useCallback(() => {
     const rects: HitRect[] = [];
+    const dpr = window.devicePixelRatio || 1;
 
     const controlsEl = controlsRef.current;
     if (controlsEl) {
       const r = controlsEl.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) {
-        rects.push({ x: r.left, y: r.top, width: r.width, height: r.height });
+        rects.push({
+          x: r.left * dpr,
+          y: r.top * dpr,
+          width: r.width * dpr,
+          height: r.height * dpr,
+        });
       }
     }
 
@@ -121,12 +127,12 @@ export function App() {
       const r = photoEl.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) {
         // Add extra padding when resize handles are visible so corner edges are effortless to grab.
-        const pad = !resizeLocked ? 8 : 0;
+        const pad = !resizeLocked ? 10 : 0;
         rects.push({
-          x: r.left - pad,
-          y: r.top - pad,
-          width: r.width + pad * 2,
-          height: r.height + pad * 2,
+          x: (r.left - pad) * dpr,
+          y: (r.top - pad) * dpr,
+          width: (r.width + pad * 2) * dpr,
+          height: (r.height + pad * 2) * dpr,
         });
       }
     }
@@ -158,7 +164,9 @@ export function App() {
     if (controlsRef.current) observer.observe(controlsRef.current);
     if (photoRef.current) observer.observe(photoRef.current);
     window.addEventListener("resize", syncHitRects);
+    const timer = window.setTimeout(syncHitRects, 250);
     return () => {
+      window.clearTimeout(timer);
       observer.disconnect();
       window.removeEventListener("resize", syncHitRects);
     };
