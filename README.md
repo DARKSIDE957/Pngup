@@ -26,8 +26,9 @@
 
 - floating always-on-top photo
 - click-through mode
-- draggable settings panel
-- resize and opacity controls
+- draggable settings panel that collapses to a floating circle
+- corner resize with size lock and opacity control
+- single window and tray icon
 - dark and light theme
 - English, Arabic, Spanish, French, German, Russian
 - tray shortcuts
