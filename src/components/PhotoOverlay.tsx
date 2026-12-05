@@ -1,63 +1,130 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
+import { useCallback, useRef, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { useResize } from "../hooks/useResize";
-import { useWindowDrag } from "../hooks/useDrag";
+import { useResize, type RectGeometry } from "../hooks/useResize";
+import { setPointerActive } from "../lib/window";
 
 interface PhotoOverlayProps {
   photoPath: string | null;
+  x: number;
+  y: number;
   width: number;
   height: number;
   opacity: number;
   canInteract: boolean;
-  onResize: (width: number, height: number) => void;
-  onResizeEnd: (width: number, height: number) => void;
+  resizeLocked: boolean;
+  frameRef: RefObject<HTMLDivElement | null>;
+  onMove: (x: number, y: number) => void;
+  onMoveEnd: (x: number, y: number) => void;
+  onResize: (rect: RectGeometry) => void;
+  onResizeEnd: (rect: RectGeometry) => void;
   onPickPhoto: () => void;
 }
 
 export function PhotoOverlay({
   photoPath,
+  x,
+  y,
   width,
   height,
   opacity,
   canInteract,
+  resizeLocked,
+  frameRef,
+  onMove,
+  onMoveEnd,
   onResize,
   onResizeEnd,
   onPickPhoto,
 }: PhotoOverlayProps) {
   const { t } = useTranslation();
-  const startDrag = useWindowDrag();
+  const dragRef = useRef<{
+    startClientX: number;
+    startClientY: number;
+    originX: number;
+    originY: number;
+    lastX: number;
+    lastY: number;
+  } | null>(null);
+
   const { startResize } = useResize({
+    x,
+    y,
     width,
     height,
     onResize,
     onResizeEnd,
   });
 
+  const startDrag = useCallback(
+    (event: React.PointerEvent<HTMLElement>) => {
+      if (event.button !== 0) return;
+      if ((event.target as HTMLElement).closest(".resize-handle, button")) return;
+
+      event.preventDefault();
+      dragRef.current = {
+        startClientX: event.clientX,
+        startClientY: event.clientY,
+        originX: x,
+        originY: y,
+        lastX: x,
+        lastY: y,
+      };
+      void setPointerActive(true);
+
+      const handleMove = (moveEvent: PointerEvent) => {
+        const drag = dragRef.current;
+        if (!drag) return;
+        const nextX = Math.round(drag.originX + (moveEvent.clientX - drag.startClientX));
+        const nextY = Math.round(drag.originY + (moveEvent.clientY - drag.startClientY));
+        drag.lastX = nextX;
+        drag.lastY = nextY;
+        onMove(nextX, nextY);
+      };
+
+      const handleUp = () => {
+        const drag = dragRef.current;
+        dragRef.current = null;
+        window.removeEventListener("pointermove", handleMove);
+        window.removeEventListener("pointerup", handleUp);
+        window.removeEventListener("pointercancel", handleUp);
+        void setPointerActive(false);
+        if (drag) {
+          onMoveEnd(drag.lastX, drag.lastY);
+        }
+      };
+
+      window.addEventListener("pointermove", handleMove);
+      window.addEventListener("pointerup", handleUp);
+      window.addEventListener("pointercancel", handleUp);
+    },
+    [onMove, onMoveEnd, x, y],
+  );
+
   if (!photoPath) {
     return (
-      <div className="empty-state">
-        <div className="empty-card">
-          <div className="empty-mark" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
-              <rect x="4.5" y="4" width="10" height="12.5" rx="1.2" stroke="currentColor" strokeWidth="1.5" />
-              <path d="M7 15.5h9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              <circle cx="16.5" cy="5.5" r="2" fill="currentColor" />
-            </svg>
-          </div>
-          <h1>{t("noPhotoTitle")}</h1>
-          <p>{t("noPhotoBody")}</p>
-          <button className="primary" type="button" onClick={onPickPhoto}>
-            {t("pickPhoto")}
-          </button>
-        </div>
+      <div
+        ref={frameRef}
+        className="empty-card overlay-item"
+        style={{ left: x, top: y }}
+        onPointerDown={startDrag}
+      >
+        <h1>{t("noPhotoTitle")}</h1>
+        <p>{t("noPhotoBody")}</p>
+        <button className="primary" type="button" onClick={onPickPhoto}>
+          {t("pickPhoto")}
+        </button>
       </div>
     );
   }
 
+  const showResizeHandles = canInteract && !resizeLocked;
+
   return (
     <div
-      className={`photo-frame ${canInteract ? "is-draggable" : ""}`}
-      style={{ width, height }}
+      ref={frameRef}
+      className={`photo-frame overlay-item ${canInteract ? "is-draggable" : "is-passthrough"} ${showResizeHandles ? "is-resizing" : ""}`}
+      style={{ left: x, top: y, width, height }}
     >
       <img
         className="photo-image"
@@ -68,17 +135,10 @@ export function PhotoOverlay({
       />
 
       {canInteract && (
-        <div
-          className="photo-hit-layer"
-          onPointerDown={(event) => {
-            if (event.button !== 0) return;
-            if ((event.target as HTMLElement).closest(".resize-handle")) return;
-            void startDrag();
-          }}
-        />
+        <div className="photo-hit-layer" onPointerDown={startDrag} />
       )}
 
-      {canInteract && (
+      {showResizeHandles && (
         <>
           <button
             type="button"

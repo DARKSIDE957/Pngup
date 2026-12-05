@@ -12,8 +12,12 @@
   "language": "Idioma",
   "hideUi": "Ocultar ajustes",
   "showUi": "Abrir ajustes",
-  "collapsePanel": "Contraer a bola",
+  "collapsePanel": "Contraer a círculo",
   "dragPanel": "Arrastrar para mover",
+  "resizePhoto": "Redimensionar foto",
+  "lockSize": "Bloquear tamaño",
+  "resizePhotoHint": "Muestra las esquinas para cambiar el tamaño de la foto libremente",
+  "lockSizeHint": "Bloquea el tamaño actual y oculta las esquinas",
   "noPhotoTitle": "Fija una foto en tu pantalla",
   "noPhotoBody": "Elige una imagen y quedará flotando encima mientras sigues trabajando."
 }

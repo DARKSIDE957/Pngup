@@ -1,27 +1,25 @@
-.app-shell {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.overlay-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
   background: transparent;
+  pointer-events: none;
   user-select: none;
+  overflow: hidden;
 }
 
-.photo-shell .overlay-stage {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
+.overlay-item {
+  position: fixed;
+  pointer-events: auto;
 }
 
 .photo-frame {
-  position: relative;
   border-radius: var(--radius-md);
-  overflow: hidden;
+  overflow: visible;
   box-shadow: var(--shadow);
   touch-action: none;
+  z-index: 10;
 }
 
 .photo-frame.is-draggable {
@@ -32,10 +30,20 @@
   cursor: grabbing;
 }
 
+.photo-frame.is-passthrough {
+  pointer-events: none;
+}
+
+.photo-frame.is-resizing {
+  outline: 1.5px dashed var(--accent);
+  outline-offset: 3px;
+}
+
 .photo-image {
   display: block;
   width: 100%;
   height: 100%;
+  border-radius: var(--radius-md);
   object-fit: contain;
   pointer-events: none;
   background: transparent;
@@ -55,91 +63,85 @@
 
 .resize-handle {
   position: absolute;
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   border: none;
   border-radius: 0;
   background: transparent;
   padding: 0;
-  z-index: 4;
-  opacity: 0;
-  transition: opacity 160ms ease;
+  z-index: 5;
+  opacity: 1;
+  transition: transform 120ms ease;
 }
 
-.photo-frame:hover .resize-handle,
-.photo-frame:focus-within .resize-handle {
-  opacity: 1;
+.resize-handle:hover {
+  transform: scale(1.14);
 }
 
 .resize-handle::after {
   content: "";
   position: absolute;
-  width: 10px;
-  height: 10px;
-  border-color: rgba(255, 255, 255, 0.92);
+  width: 12px;
+  height: 12px;
+  border-color: #ffffff;
   border-style: solid;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.75));
 }
 
 .resize-handle.nw {
-  top: 2px;
-  left: 2px;
+  top: -6px;
+  left: -6px;
   cursor: nwse-resize;
 }
 
 .resize-handle.nw::after {
-  top: 3px;
-  left: 3px;
-  border-width: 2px 0 0 2px;
+  top: 4px;
+  left: 4px;
+  border-width: 2.5px 0 0 2.5px;
+  border-top-left-radius: 3px;
 }
 
 .resize-handle.ne {
-  top: 2px;
-  right: 2px;
+  top: -6px;
+  right: -6px;
   cursor: nesw-resize;
 }
 
 .resize-handle.ne::after {
-  top: 3px;
-  right: 3px;
-  border-width: 2px 2px 0 0;
+  top: 4px;
+  right: 4px;
+  border-width: 2.5px 2.5px 0 0;
+  border-top-right-radius: 3px;
 }
 
 .resize-handle.sw {
-  bottom: 2px;
-  left: 2px;
+  bottom: -6px;
+  left: -6px;
   cursor: nesw-resize;
 }
 
 .resize-handle.sw::after {
-  bottom: 3px;
-  left: 3px;
-  border-width: 0 0 2px 2px;
+  bottom: 4px;
+  left: 4px;
+  border-width: 0 0 2.5px 2.5px;
+  border-bottom-left-radius: 3px;
 }
 
 .resize-handle.se {
-  bottom: 2px;
-  right: 2px;
+  bottom: -6px;
+  right: -6px;
   cursor: nwse-resize;
 }
 
 .resize-handle.se::after {
-  bottom: 3px;
-  right: 3px;
-  border-width: 0 2px 2px 0;
-}
-
-.empty-state {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  padding: 18px;
+  bottom: 4px;
+  right: 4px;
+  border-width: 0 2.5px 2.5px 0;
+  border-bottom-right-radius: 3px;
 }
 
 .empty-card {
-  width: 100%;
-  max-width: 248px;
+  width: 280px;
   padding: 22px 18px 18px;
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-chrome);
@@ -148,17 +150,12 @@
   backdrop-filter: blur(20px);
   box-shadow: var(--shadow);
   text-align: center;
+  cursor: grab;
+  z-index: 10;
 }
 
-.empty-mark {
-  width: 44px;
-  height: 44px;
-  margin: 0 auto 12px;
-  border-radius: var(--radius-md);
-  display: grid;
-  place-items: center;
-  background: var(--accent-soft);
-  color: var(--accent);
+.empty-card:active {
+  cursor: grabbing;
 }
 
 .empty-card h1 {
@@ -196,20 +193,22 @@
   transform: scale(0.98);
 }
 
-.controls-shell {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: stretch;
-  justify-content: stretch;
-  background: transparent;
-  padding: 0;
+.controls-floating {
+  z-index: 30;
+}
+
+.controls-floating.is-expanded {
+  width: 292px;
+}
+
+.controls-floating.is-collapsed {
+  width: 46px;
+  height: 46px;
 }
 
 .settings-ball {
-  width: 44px;
-  height: 44px;
-  margin: 2px;
+  width: 46px;
+  height: 46px;
   border-radius: var(--radius-full);
   border: 1px solid var(--border-strong);
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.22)),
@@ -225,18 +224,17 @@
 }
 
 .settings-ball:hover {
-  transform: scale(1.05);
+  transform: scale(1.06);
   border-color: var(--accent-glow);
 }
 
 .settings-ball:active {
   cursor: grabbing;
-  transform: scale(0.97);
+  transform: scale(0.96);
 }
 
 .control-panel {
   width: 100%;
-  height: 100%;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -253,6 +251,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.panel-header:active {
+  cursor: grabbing;
 }
 
 .panel-grip {
@@ -262,14 +266,9 @@
   border-radius: var(--radius-sm);
   background: var(--bg-chrome-elevated);
   color: var(--text-muted);
-  cursor: grab;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-}
-
-.panel-grip:active {
-  cursor: grabbing;
 }
 
 .grip-bars {
@@ -292,17 +291,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.panel-mark {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-sm);
-  display: grid;
-  place-items: center;
-  background: var(--accent-soft);
-  color: var(--accent);
-  flex-shrink: 0;
 }
 
 .panel-title {
@@ -360,6 +348,43 @@
 
 .panel-cta:active {
   transform: scale(0.98);
+}
+
+.panel-resize-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  border: 1px solid var(--border-chrome);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  background: var(--bg-chrome-elevated);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 110ms ease;
+}
+
+.panel-resize-btn:hover:not(:disabled) {
+  background: var(--bg-chrome-hover);
+  border-color: var(--border-strong);
+}
+
+.panel-resize-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.panel-resize-btn.is-active {
+  border-color: rgba(220, 38, 38, 0.55);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+
+.panel-resize-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .panel-sliders {

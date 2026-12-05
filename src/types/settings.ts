@@ -11,6 +11,7 @@ export interface OverlaySettings {
   opacity: number;
   scale: number;
   clickThrough: boolean;
+  resizeLocked: boolean;
   theme: Theme;
   language: Language;
   controlsX: number | null;
@@ -28,18 +29,18 @@ export const DEFAULT_SETTINGS: OverlaySettings = {
   opacity: 1,
   scale: 1,
   clickThrough: false,
+  resizeLocked: true,
   theme: "dark",
   language: "en",
   controlsX: null,
   controlsY: null,
-  controlsExpanded: false,
+  controlsExpanded: true,
   controlsHidden: false,
 };
 
-export const WINDOW_PADDING = 12;
-export const EMPTY_STATE_WIDTH = 300;
-export const EMPTY_STATE_HEIGHT = 220;
+export const EMPTY_STATE_WIDTH = 280;
+export const EMPTY_STATE_HEIGHT = 216;
 
-export const BALL_SIZE = 48;
+export const BALL_SIZE = 46;
 export const PANEL_WIDTH = 292;
-export const PANEL_HEIGHT = 318;
+export const PANEL_HEIGHT = 332;

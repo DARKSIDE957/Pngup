@@ -12,8 +12,12 @@
   "language": "Sprache",
   "hideUi": "Einstellungen ausblenden",
   "showUi": "Einstellungen öffnen",
-  "collapsePanel": "Zur Kugel einklappen",
+  "collapsePanel": "Zum Kreis einklappen",
   "dragPanel": "Ziehen zum Bewegen",
+  "resizePhoto": "Foto skalieren",
+  "lockSize": "Größe sperren",
+  "resizePhotoHint": "Ecken anzeigen, um das Foto frei zu skalieren",
+  "lockSizeHint": "Aktuelle Größe sperren und Ecken ausblenden",
   "noPhotoTitle": "Foto auf dem Bildschirm anheften",
   "noPhotoBody": "Wähle ein Bild. Es schwebt oben, während du weiterarbeitest."
 }

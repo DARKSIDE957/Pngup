@@ -16,7 +16,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/WINDOWS-10%2F11-1f1f1f?style=for-the-badge&labelColor=3d3d3d&logo=windows&logoColor=white" alt="Windows">
   <a href="https://github.com/DARKSIDE957/Pngup/releases/latest">
-    <img src="https://img.shields.io/badge/DOWNLOAD-v0.1.1-dc2626?style=for-the-badge&labelColor=3d3d3d" alt="Download">
+    <img src="https://img.shields.io/badge/DOWNLOAD-v0.1.2-dc2626?style=for-the-badge&labelColor=3d3d3d" alt="Download">
   </a>
 </p>
 

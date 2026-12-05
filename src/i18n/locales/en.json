@@ -12,8 +12,12 @@
   "language": "Language",
   "hideUi": "Hide settings",
   "showUi": "Open settings",
-  "collapsePanel": "Collapse to ball",
+  "collapsePanel": "Collapse to circle",
   "dragPanel": "Drag to move",
+  "resizePhoto": "Resize photo",
+  "lockSize": "Lock size",
+  "resizePhotoHint": "Show corner handles so you can freely resize the photo",
+  "lockSizeHint": "Lock the current photo size and hide corner handles",
   "noPhotoTitle": "Pin a photo on your screen",
   "noPhotoBody": "Choose an image and it stays floating on top while you keep working."
 }

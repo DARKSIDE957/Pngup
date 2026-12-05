@@ -12,8 +12,12 @@
   "language": "Langue",
   "hideUi": "Masquer les réglages",
   "showUi": "Ouvrir les réglages",
-  "collapsePanel": "Réduire en boule",
+  "collapsePanel": "Réduire en cercle",
   "dragPanel": "Glisser pour déplacer",
+  "resizePhoto": "Redimensionner",
+  "lockSize": "Verrouiller la taille",
+  "resizePhotoHint": "Afficher les coins pour redimensionner la photo librement",
+  "lockSizeHint": "Verrouiller la taille actuelle et masquer les coins",
   "noPhotoTitle": "Épinglez une photo à l'écran",
   "noPhotoBody": "Choisissez une image, elle reste au-dessus pendant que vous travaillez."
 }
